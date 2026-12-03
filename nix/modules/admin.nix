@@ -38,7 +38,34 @@ in
           PasswordAuthentication = false;
           KbdInteractiveAuthentication = false;
           PermitRootLogin = "no";
+          # Hybrid post-quantum key exchange only, so no session is left to
+          # X25519 or Diffie-Hellman alone. sntrup761 is for clients without
+          # ML-KEM; OpenSSH before 9.9 only knows it by its `@openssh.com` name.
+          KexAlgorithms = [
+            "mlkem768x25519-sha256"
+            "sntrup761x25519-sha512"
+            "sntrup761x25519-sha512@openssh.com"
+          ];
         };
+        # Setting this replaces nixpkgs' list, so its RSA and Ed25519 keys are
+        # repeated as they were: agenix decrypts every secret with the Ed25519
+        # one. The third is a hybrid ML-DSA-44 + Ed25519 key, made on the next
+        # start of sshd.
+        hostKeys = [
+          {
+            type = "rsa";
+            bits = 4096;
+            path = "/etc/ssh/ssh_host_rsa_key";
+          }
+          {
+            type = "ed25519";
+            path = "/etc/ssh/ssh_host_ed25519_key";
+          }
+          {
+            type = "mldsa44-ed25519";
+            path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+          }
+        ];
       };
       networking.firewall.interfaces.tailscale0.allowedTCPPorts = config.services.openssh.ports;
     };
