@@ -25,26 +25,31 @@ in
         # restores the newest pre-migration backup it can open before it
         # starts. That undoes every change made since the upgrade; the
         # replaced state stays in /var/lib/piqueld/rolled-back-<time>.
-        rollBack = true;
-        settings = {
+        restoreCompatible = true;
+        # Daemon settings, pinned: the dashboard and piquelctl show them and
+        # can't change them.
+        daemonSettings = {
           auth.max_token_days = 365;
           reconciliation.prepare_timeout_seconds = 1200;
+          # Previews run alongside production on a VPS with 8 GB. Each preview
+          # service gets 512 MB unless it sets its own limit.
+          previews.max_total = 8;
+        };
+        settings = {
           # nixosbtw builds the images (PiquelChips/dotfiles' build-machine
           # module), up to 5 at once, and pushes them to the Pi's registry,
           # which is always on. Builds waiting for a slot count against
-          # prepare_timeout_seconds.
+          # prepare_timeout_seconds. Its BuildKit daemon is behind Tailscale
+          # Serve, which terminates TLS with the tailnet name's certificate.
           # While nixosbtw is off, a deployment that needs a build fails with
           # builder_unavailable and isn't retried: deploy again once it's on.
           # Building here instead (`unavailable = "local"`) waits on a limit
           # for those builds' resources (PQD-117).
           build = {
             parallel = 5;
-            builder = "tcp://nixosbtw.tailfcb6ab.ts.net:1234";
+            builder = "tls://nixosbtw.tailfcb6ab.ts.net:1234";
             repository = "piquel-pi.tailfcb6ab.ts.net:5000/piqueld";
           };
-          # Previews run alongside production on a VPS with 8 GB. Each preview
-          # service gets 512 MB unless it sets its own limit.
-          previews.max_total = 8;
           ingress = {
             enabled = true;
             acme.email = "admin@piquel.fr";
