@@ -67,10 +67,12 @@ The operator's keys are in `nix/modules/admin.nix`. To add a hybrid one:
 
 2. Add the line in `~/.ssh/id_mldsa44_ed25519.pub` to
    `openssh.authorizedKeys.keys`, and deploy.
-3. Check that it logs in on its own, before removing any other key:
+3. Check that it logs in on its own, before removing any other key. `-F none`
+   skips your SSH configuration, so no other key in it, and no shared
+   connection, can log in instead:
 
    ```sh
-   ssh -i ~/.ssh/id_mldsa44_ed25519 -o IdentitiesOnly=yes -o IdentityAgent=none piquel@<host> true
+   ssh -F none -i ~/.ssh/id_mldsa44_ed25519 -o IdentitiesOnly=yes -o IdentityAgent=none piquel@<host> true
    ```
 
 The YubiKey's key stays `sk-ssh-ed25519`: OpenSSH 10.6 has no hybrid key type
