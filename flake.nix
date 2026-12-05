@@ -56,6 +56,8 @@
               pkgs.deploy-rs
               pkgs.nixos-anywhere
               inputs'.agenix.packages.default
+              # `age-keygen`, for post-quantum keys.
+              pkgs.age
             ];
           };
         };
