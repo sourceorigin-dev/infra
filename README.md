@@ -38,17 +38,19 @@ the Pi also on its LAN, for when the tailnet is down.
 sshd only accepts hybrid post-quantum key exchange: `mlkem768x25519-sha256`
 (OpenSSH 9.9 and later) or `sntrup761x25519-sha512`, also under its older name
 `sntrup761x25519-sha512@openssh.com` (OpenSSH 9.0 and later). A client with
-neither can't connect, on any path. To check a client:
+neither enabled can't connect, on any path. To check a client, which prints
+the line only if it would connect:
 
 ```sh
-ssh -Q kex | grep -E 'mlkem768x25519|sntrup761x25519'
+ssh -G <host> | grep -iE '^kexalgorithms .*(mlkem768x25519|sntrup761x25519)'
 ```
 
 Each host has three host keys: RSA, Ed25519, and a hybrid ML-DSA-44 + Ed25519
 key (`ssh-mldsa44-ed25519`, OpenSSH 10.6) that sshd makes when it first starts
-with this configuration. A client learns the hybrid key on its next login, and
-keeps verifying the host with the Ed25519 one. To verify with the hybrid key
-instead, after that login, in `~/.ssh/config`:
+with this configuration. A client keeps verifying the host with the Ed25519 key,
+and learns the hybrid one on its next login when `UpdateHostKeys` is on: the
+default, unless the client sets `UserKnownHostsFile` or `VerifyHostKeyDNS`. To
+verify with the hybrid key instead, after that login, in `~/.ssh/config`:
 
 ```
 Host <host>
