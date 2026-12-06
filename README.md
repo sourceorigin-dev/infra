@@ -38,8 +38,8 @@ the Pi also on its LAN, for when the tailnet is down.
 sshd only accepts hybrid post-quantum key exchange: `mlkem768x25519-sha256`
 (OpenSSH 9.9 and later) or `sntrup761x25519-sha512`, also under its older name
 `sntrup761x25519-sha512@openssh.com` (OpenSSH 9.0 and later). A client with
-neither enabled can't connect, on any path. To check a client, which prints
-the line only if it would connect:
+neither enabled can't connect, on any path. To check that a client offers one
+of them, which prints the line only if it does:
 
 ```sh
 ssh -G <host> | grep -iE '^kexalgorithms .*(mlkem768x25519|sntrup761x25519)'
