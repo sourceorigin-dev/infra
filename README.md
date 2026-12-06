@@ -35,6 +35,55 @@ current platform's hosts.
 SSH is never public. Every host opens it on the tailnet only (`tailscale0`), and
 the Pi also on its LAN, for when the tailnet is down.
 
+sshd only accepts hybrid post-quantum key exchange: `mlkem768x25519-sha256`
+(OpenSSH 9.9 and later) or `sntrup761x25519-sha512`, also under its older name
+`sntrup761x25519-sha512@openssh.com` (OpenSSH 9.0 and later). A client with
+neither enabled can't connect, on any path. To check that a client offers one
+of them, which prints the line only if it does:
+
+```sh
+ssh -G <host> | grep -iE '^kexalgorithms .*(mlkem768x25519|sntrup761x25519)'
+```
+
+Each host has three host keys: RSA, Ed25519, and a hybrid ML-DSA-44 + Ed25519
+key (`ssh-mldsa44-ed25519`, OpenSSH 10.6), made before sshd first starts with
+this configuration. A client keeps verifying the host with the Ed25519 key,
+and learns the hybrid one on its next login when `UpdateHostKeys` is on: the
+default, unless the client sets `UserKnownHostsFile` or `VerifyHostKeyDNS`. To
+verify with the hybrid key instead, after that login, in `~/.ssh/config`:
+
+```
+Host <host>
+  HostKeyAlgorithms ssh-mldsa44-ed25519
+  UpdateHostKeys no
+```
+
+Without `UpdateHostKeys no`, ssh deletes the host's Ed25519 and RSA keys from
+`known_hosts`, and clients without the hybrid key type no longer recognise the
+host. Set before the client knows the key, this fails with a changed-host
+warning.
+
+The operator's keys are in `nix/modules/admin.nix`. To add a hybrid one:
+
+1. Generate it on the workstation:
+
+   ```sh
+   ssh-keygen -t mldsa44-ed25519 -C piquel@piquel.fr -f ~/.ssh/id_mldsa44_ed25519
+   ```
+
+2. Add the line in `~/.ssh/id_mldsa44_ed25519.pub` to
+   `openssh.authorizedKeys.keys`, and deploy.
+3. Check that it logs in on its own, before removing any other key. `-F none`
+   skips your SSH configuration, so no other key in it, and no shared
+   connection, can log in instead:
+
+   ```sh
+   ssh -F none -i ~/.ssh/id_mldsa44_ed25519 -o IdentitiesOnly=yes -o IdentityAgent=none piquel@<host> true
+   ```
+
+The YubiKey's key stays `sk-ssh-ed25519`: OpenSSH 10.6 has no hybrid key type
+for FIDO keys.
+
 ## Installing a host
 
 A new host is installed over SSH with
