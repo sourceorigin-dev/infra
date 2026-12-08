@@ -19,6 +19,11 @@ in
 
       services.piqueld = {
         enable = true;
+        # piqueld installs its own updates, the nightly builds of main, from
+        # the dashboard or `piquelctl update apply`, without a deploy. It runs
+        # the flake's package until its first update, and whenever the flake
+        # holds a newer version than the build it installed.
+        managedUpdates = true;
         # An older piqueld refuses a database a newer one has migrated. After
         # switching to an older piqueld that also sets this (a deploy-rs
         # rollback, `nixos-rebuild switch --rollback`, or a downgrade), piqueld
@@ -34,6 +39,7 @@ in
           # Previews run alongside production on a VPS with 8 GB. Each preview
           # service gets 512 MB unless it sets its own limit.
           previews.max_total = 8;
+          updates.channel = "nightly";
         };
         settings = {
           # nixosbtw builds the images (PiquelChips/dotfiles' build-machine
