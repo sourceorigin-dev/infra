@@ -129,6 +129,8 @@ boot:
   `/nix/var/nix/profiles/system/sw/bin/nixos-enter --root /mnt`. No account
   has a password, so the console can't log in.
 
-piqueld's database migrations only go forward, so rolling back past a piqueld
-upgrade also needs its data restored. Back it up before upgrading piqueld, as
-in its [backups and upgrades guide](https://github.com/sourceorigin-dev/piqueld/blob/main/docs/user/operations/backups.md).
+ovh-1's piqueld updates itself, so rolling back the system doesn't roll it
+back: use the **Roll back** button on its dashboard's **Daemon status**, or
+`piquelctl update rollback`, which restore the backup it took before updating
+its database when they need to. See its
+[updating guide](https://github.com/sourceorigin-dev/piqueld/blob/main/docs/user/operations/updates.md).
