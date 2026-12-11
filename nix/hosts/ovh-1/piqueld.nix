@@ -70,6 +70,7 @@ in
               credentials_file = config.age.secrets.piqueld-cloudflared-tunnel.path;
             };
             webhook_hostname = "hooks.piqueld.dev";
+            mcp_hostname = "mcp.piqueld.dev";
           };
           # Issues private routes' DNS-01 certificates and manages every route's
           # records in the Cloudflare zones.
