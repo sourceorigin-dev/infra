@@ -30,11 +30,6 @@
 
     # Without a saved tunnel, Docker publishes the gateway on the host.
     # Block direct WAN traffic before Docker translates the destination.
-    systemd.services.piqueld = {
-      after = [ "firewall.service" ];
-      requires = [ "firewall.service" ];
-    };
-
     networking.firewall.extraCommands = ''
       for tool in iptables ip6tables; do
         rule=(-i en+ -p tcp -m multiport --dports 80,443 -j DROP)
