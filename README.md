@@ -30,43 +30,6 @@ stops answering after activation, it rolls back to the previous generation.
 `nix flake check` evaluates every host and builds the deploy checks for the
 current platform's hosts.
 
-## piqueld on ovh-1
-
-Nix pins the dashboard, webhook and MCP names, enables private and public
-traffic and sets the daemon's limits and update channel. The flake tracks
-piqueld's main branch. Managed updates follow nightly.
-
-piqueld stores the Cloudflare credentials and build machine. To set them
-up, run the following over tailnet SSH on ovh-1
-with the tunnel JSON and DNS token in root-only files. Import the tunnel
-before enabling DNS record management. The firewall
-blocks direct web traffic on the WAN even if Docker publishes the gateway.
-
-```sh
-sudo piquelctl tunnel import --credentials-file /run/piqueld-import/tunnel.json
-sudo piquelctl dns provider set cloudflare --cloudflare --manage-records true \
-  --api-token-file /run/piqueld-import/token
-```
-
-Have nixosbtw and piquel-pi online. Connect the build machine before
-deploying applications, or builds run on ovh-1.
-
-```sh
-sudo piquelctl builder connect --builder tls://nixosbtw.tailfcb6ab.ts.net:1234 \
-  --repository piquel-pi.tailfcb6ab.ts.net:5000/piqueld
-sudo piquelctl settings set build.parallel 5
-sudo piquelctl settings set build.unavailable fail
-sudo piquelctl tunnel status
-sudo piquelctl builder status
-sudo piquelctl status
-sudo piquelctl doctor
-```
-
-Check that the tunnel is connected, DNS covers the expected zones and the
-remote builder is healthy. The dashboard at `https://dash.piqueld.dev` uses
-the apps node. It needs no separate dashboard node. Keep the Tailscale
-OAuth client connected for Services.
-
 ## SSH
 
 SSH is never public. Every host opens it on the tailnet only (`tailscale0`), and
