@@ -30,6 +30,54 @@ stops answering after activation, it rolls back to the previous generation.
 `nix flake check` evaluates every host and builds the deploy checks for the
 current platform's hosts.
 
+## piqueld on ovh-1
+
+Nix pins the dashboard, webhook and MCP names, enables private and public
+traffic and sets the daemon's limits and update channel. The flake tracks
+piqueld's main branch. Managed updates follow nightly.
+
+### Move Cloudflare and the build machine into piqueld
+
+Do this once, in a maintenance window. Keep a tailnet SSH session open.
+Public routes are unavailable until the tunnel connects, and builds run
+locally until the build machine connects. Pause deployments and have
+nixosbtw and piquel-pi online. Stop at any failed step.
+
+**Before deploying**, stage both files on ovh-1. The switch removes the
+old secret paths. These copies last only until reboot.
+
+```sh
+sudo install -d -m 700 /run/piqueld-import
+sudo install -m 600 /run/agenix/piqueld-cloudflared-tunnel /run/piqueld-import/tunnel.json
+sudo install -m 600 /run/agenix/piqueld-cloudflare-dns-token /run/piqueld-import/token
+```
+
+Run `deploy .#ovh-1` from the workstation. Then run the following on
+ovh-1 over SSH. Import the existing tunnel first
+so DNS records point to it when record management starts. The firewall
+blocks direct web traffic on the WAN even if Docker publishes the gateway.
+
+```sh
+sudo piquelctl tunnel import --credentials-file /run/piqueld-import/tunnel.json
+sudo piquelctl dns provider set cloudflare --cloudflare --manage-records true \
+  --api-token-file /run/piqueld-import/token
+sudo piquelctl builder connect --builder tls://nixosbtw.tailfcb6ab.ts.net:1234 \
+  --repository piquel-pi.tailfcb6ab.ts.net:5000/piqueld
+sudo piquelctl settings set build.parallel 5
+sudo piquelctl settings set build.unavailable fail
+sudo piquelctl tunnel status
+sudo piquelctl builder status
+sudo piquelctl status
+sudo piquelctl doctor
+```
+
+Check that the tunnel is connected, DNS covers the expected zones and the
+remote builder is healthy. Sign in at `https://dash.piqueld.dev` through
+the apps node. If the old dedicated dashboard node is connected, run
+`sudo piquelctl tailnet disconnect` without `--all` to keep the OAuth client.
+Confirm the apps node and Services with `sudo piquelctl tailnet status`.
+Remove the two staged files and resume deployments once verified.
+
 ## SSH
 
 SSH is never public. Every host opens it on the tailnet only (`tailscale0`), and
@@ -129,8 +177,10 @@ boot:
   `/nix/var/nix/profiles/system/sw/bin/nixos-enter --root /mnt`. No account
   has a password, so the console can't log in.
 
-ovh-1's piqueld updates itself, so rolling back the system doesn't roll it
-back: use the **Roll back** button on its dashboard's **Daemon status**, or
-`piquelctl update rollback`, which restore the backup it took before updating
-its database when they need to. See its
+On ovh-1, check `sudo piquelctl update status`. For a managed update, use
+`sudo piquelctl update rollback`. If a newer flake package took over, roll
+back the system instead. When the old daemon can't read the new database,
+`restoreCompatible` restores the latest compatible backup. Later changes
+are lost from the active database. The replaced state stays under
+`/var/lib/piqueld/rolled-back-<time>`. See the
 [updating guide](https://github.com/sourceorigin-dev/piqueld/blob/main/docs/user/operations/updates.md).
