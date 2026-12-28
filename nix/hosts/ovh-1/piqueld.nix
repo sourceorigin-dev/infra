@@ -28,20 +28,27 @@
 
     users.users.${config.admin}.extraGroups = [ "piqueld" ];
 
-    # Without a saved tunnel, Docker publishes the gateway on the host.
-    # Block direct WAN traffic before Docker translates the destination.
     networking.firewall.extraCommands = ''
+      # Keep the active rules in place throughout a firewall reload.
+      ensure_mangle_rule() {
+        local tool=$1
+        shift
+        "$tool" -w -t mangle -C "$@" 2>/dev/null || "$tool" -w -t mangle -A "$@"
+      }
+
+      # Without a saved tunnel, Docker publishes the gateway on the host.
+      # Block direct WAN traffic before Docker translates the destination.
       for tool in iptables ip6tables; do
-        rule=(-i en+ -p tcp -m multiport --dports 80,443 -j DROP)
-        "$tool" -t mangle -C PREROUTING "''${rule[@]}" 2>/dev/null || "$tool" -t mangle -A PREROUTING "''${rule[@]}"
+        ensure_mangle_rule "$tool" PREROUTING -i en+ -p tcp -m multiport --dports 80,443 -j DROP
       done
 
       # Containers would otherwise reach the unauthenticated builder and
       # registry, private routes and the dashboard as ovh-1 itself.
-      iptables -t mangle -N no-tailnet 2>/dev/null || iptables -t mangle -F no-tailnet
-      iptables -t mangle -C PREROUTING -j no-tailnet 2>/dev/null || iptables -t mangle -A PREROUTING -j no-tailnet
-      iptables -t mangle -A no-tailnet -i docker+ -d 100.64.0.0/10 -m conntrack --ctstate NEW -j DROP
-      iptables -t mangle -A no-tailnet -i br-+ -d 100.64.0.0/10 -m conntrack --ctstate NEW -j DROP
+      iptables -w -t mangle -S no-tailnet >/dev/null 2>&1 || iptables -w -t mangle -N no-tailnet
+      for interface in docker+ br-+; do
+        ensure_mangle_rule iptables no-tailnet -i "$interface" -d 100.64.0.0/10 -m conntrack --ctstate NEW -j DROP
+      done
+      ensure_mangle_rule iptables PREROUTING -j no-tailnet
     '';
   };
 }
