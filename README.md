@@ -129,8 +129,10 @@ boot:
   `/nix/var/nix/profiles/system/sw/bin/nixos-enter --root /mnt`. No account
   has a password, so the console can't log in.
 
-ovh-1's piqueld updates itself, so rolling back the system doesn't roll it
-back: use the **Roll back** button on its dashboard's **Daemon status**, or
-`piquelctl update rollback`, which restore the backup it took before updating
-its database when they need to. See its
+On ovh-1, check `sudo piquelctl update status`. For a managed update, use
+`sudo piquelctl update rollback`. If a newer flake package took over, roll
+back the system instead. When the old daemon can't read the new database,
+`restoreCompatible` restores the latest compatible backup. Later changes
+are lost from the active database. The replaced state stays under
+`/var/lib/piqueld/rolled-back-<time>`. See the
 [updating guide](https://github.com/sourceorigin-dev/piqueld/blob/main/docs/user/operations/updates.md).
