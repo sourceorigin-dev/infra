@@ -63,6 +63,13 @@ Without `UpdateHostKeys no`, ssh deletes the host's Ed25519 and RSA keys from
 host. Set before the client knows the key, this fails with a changed-host
 warning.
 
+The operator can log in directly with the enrolled YubiKey or use
+`ssh-unlock` from the Mac dotfiles to sign an eight-hour SSH certificate.
+Only the operator's account trusts this signing key, and the certificate must
+include the operator's username as a principal. The Mac sets the lifetime.
+Removing the `cert-authority` entry and deploying stops new certificate logins
+while preserving direct YubiKey access.
+
 The operator's keys are in `nix/modules/admin.nix`. To add a hybrid one:
 
 1. Generate it on the workstation:
