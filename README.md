@@ -30,6 +30,32 @@ stops answering after activation, it rolls back to the previous generation.
 `nix flake check` evaluates every host and builds the deploy checks for the
 current platform's hosts.
 
+## Upgrading Tailscale
+
+[Hybrid key exchange](https://tailscale.com/docs/concepts/post-quantum-cryptography)
+is automatic when **both peers run Tailscale 1.106 or later**. Older peers can
+still connect without it. Update the hosts' package with
+`nix flake update tailscale-nixpkgs`.
+
+1. Check the running daemon with `tailscale version --daemon` on both hosts,
+   the builder (`nixosbtw`), the Mac and any other access or recovery clients.
+   Check the separate piqueld apps node too. Its container is upgraded in
+   [PQD-498](https://linear.app/sourceorigin/issue/PQD-498). Record each older
+   peer, its version and its upgrade plan.
+2. Confirm [rescue access](#rescue) before deploying one host at a time. After
+   each switch, open a fresh SSH connection over the tailnet and recheck the
+   daemon version. On the Pi, check `tailscale serve status` for the registry
+   on HTTPS port 5000.
+3. Rebuild a test application in piqueld. Confirm that ovh-1 sends the build
+   to nixosbtw, nixosbtw pushes the image to piquel-pi and ovh-1 pulls that
+   image. From the Mac and other clients, request the private application
+   through the apps node and check the response.
+4. During each transfer or request, run `tailscale status --verbose` at both
+   ends and look for `hybrid-pq` on the other peer's row (1.106.4 or later).
+   For a short connection, check that peer's `LastProtocol` in
+   `tailscale status --json` immediately afterwards. On 1.106.5 or later,
+   [`wg-v1-ts-pqh-v1` indicates a hybrid handshake](https://tailscale.com/changelog#client).
+
 ## SSH
 
 SSH is never public. Every host opens it on the tailnet only (`tailscale0`), and
@@ -127,6 +153,10 @@ boot:
    answers on the host's public addresses.
 
 ## Rescue
+
+Use a Tailscale 1.106 or newer client for hybrid access over the tailnet.
+After a rollback, [check both peers again](#upgrading-tailscale) before
+relying on hybrid key exchange.
 
 - **piquel-pi:** SSH over the LAN; from away, through nixosbtw's screen on the KVM.
 - **ovh-1:** open its KVM console in the OVH control panel and pick an

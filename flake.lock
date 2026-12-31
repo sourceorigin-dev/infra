@@ -297,7 +297,8 @@
         "import-tree": "import-tree",
         "nixos-raspberrypi": "nixos-raspberrypi",
         "nixpkgs": "nixpkgs_2",
-        "piqueld": "piqueld"
+        "piqueld": "piqueld",
+        "tailscale-nixpkgs": "tailscale-nixpkgs"
       }
     },
     "rust-overlay": {
@@ -333,6 +334,22 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "tailscale-nixpkgs": {
+      "locked": {
+        "lastModified": 1798627441,
+        "narHash": "sha256-uL+VwtefSFGHFkQv2/jqwzHQB7WsnK2KZAVAA5dggV8=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "02a9f7a576edafdffba565cbfd9fabf5996e88f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
         "type": "github"
       }
     },

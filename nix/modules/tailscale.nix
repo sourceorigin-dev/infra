@@ -1,7 +1,12 @@
-{ ... }:
+{ inputs, ... }:
 {
   flake.nixosModules.tailscale =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       inherit (lib) mkOption types;
       tailscale = lib.getExe config.services.tailscale.package;
@@ -50,6 +55,7 @@
       config = {
         services.tailscale = {
           enable = true;
+          package = inputs.tailscale-nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.tailscale;
 
           # Logs in with this key whenever the node is logged out or stopped at
           # boot. A registered, running node never uses it.
