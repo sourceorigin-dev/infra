@@ -171,22 +171,24 @@ exists, agenix warns about the missing file and uses the SSH keys.
 3. Deploy and reboot one reader at a time with [rescue access](#rescue)
    available. Check `sudo test -s /run/agenix/tailscale_auth`, tailnet SSH
    and a fresh enrollment. A running node can reconnect using saved state
-   without testing the key. Revoke the old key after verifying the replacement.
+   without testing the key. After verifying the replacement, revoke any
+   earlier enrollment keys still valid.
    Keep the old identities for recovery until every file and rollback generation
    that needs them has retired. Then set `age.identityPaths = [ identity ];`
    in `nix/modules/secrets.nix` and leave sshd's host keys in place.
 4. The Cloudflare DNS token and tunnel credentials moved out of this repo
    in `73fc326`. Have the owner confirm both historical credentials were
    revoked or replaced. Rotate any still active through Cloudflare and piqueld,
-   verify DNS and tunnel traffic, then revoke the old credentials. Record
-   completion in PQD-218 without values.
+   verify DNS and tunnel traffic, then revoke the old credentials.
+   The unmerged `feat/pi-binary-cache` branch also published
+   `piquel-pi-cache-key.age`. Remove trust in that signing key wherever
+   it was enabled. Use a fresh key with PQ recipients if the cache returns.
+   Record completion in PQD-218 without values.
 
 ## Installing a host
 
-A new host is installed over SSH with
-[nixos-anywhere](https://github.com/nix-community/nixos-anywhere), which wipes
-its disk. Supply both identities before first boot so agenix can decrypt
-before Tailscale connects.
+Supply both identities before first boot so agenix can decrypt before
+Tailscale connects. Prepare the keys on the operator's workstation.
 
 1. Set `name` to the host's registry name. Generate the keys in a private
    folder outside the repo, or restore the matching keys for a reinstall.
@@ -208,31 +210,43 @@ before Tailscale connects.
    age-keygen -y "$stage/var/lib/agenix/key.txt" > "secrets/recipients/post-quantum/$name"
    ```
 
-   From `secrets/`, run `agenix -r` with `-i ~/.ssh/id_ed25519` for classical
+   Run `agenix -r` in `secrets/` with `-i ~/.ssh/id_ed25519` for classical
    files and `-i ~/.config/age/key.txt` for PQ files. Pass both while both
    kinds are in use. Include new public files in Git and back up the keys.
-   Before installing, verify decryption with the staged identities.
+   From the repo root, verify decryption with the staged identities.
 
    ```sh
    age -d -i "$stage/etc/ssh/ssh_host_ed25519_key" \
-     -i "$stage/var/lib/agenix/key.txt" tailscale_auth.age > /dev/null
+     -i "$stage/var/lib/agenix/key.txt" secrets/tailscale_auth.age > /dev/null
    ```
-3. Allow root to log in over SSH with the operator's key on the target.
-4. To keep a machine's tailnet identity and address, copy its
+3. To keep a machine's tailnet identity and address, copy its
    `tailscaled.state` to `$stage/var/lib/tailscale/`, mode 600,
    with the folders above it mode 755. The installer copies folder modes.
    Copy it without running `tailscale down` first, or the machine boots logged
    out. Otherwise it logs in with `tailscale_auth`, which must still be valid.
-5. The installer has no Tailscale. From the repo root, set `address` to
-   the machine's public address.
-   Install, then delete the staging folder.
+4. Install from the repo root using the procedure for the target.
 
-   ```sh
-   nixos-anywhere --flake ".#$name" --extra-files "$stage" "root@$address"
-   ```
+   - **ovh-1** uses [nixos-anywhere](https://github.com/nix-community/nixos-anywhere),
+     which wipes its disk. Allow root SSH with the operator's key on the
+     installer and set `address` to its public address.
 
-6. Check that SSH answers over the tailnet, and from outside that it no longer
-   answers on the host's public addresses.
+     ```sh
+     nixos-anywhere --flake .#ovh-1 --extra-files "$stage" "root@$address"
+     ```
+
+   - **piquel-pi** has no disko script. Transfer the staged directory
+     securely to the Pi's NixOS installer and set `stage` to its path there.
+     Use the same repo revision with the updated ciphertext. Mount the
+     root at `/mnt` and boot partition at `/mnt/boot`. Check their UUIDs
+     against `nix/hosts/piquel-pi/_hardware-configuration.nix`.
+
+     ```sh
+     tar -C "$stage" -cf - etc var | sudo tar -C /mnt --no-same-owner -xpf -
+     sudo nixos-install --root /mnt --flake .#piquel-pi --no-root-passwd
+     ```
+
+5. Delete all staging copies. Check that SSH answers over the tailnet and
+   that it no longer answers on the host's public addresses.
 
 ## Rescue
 
