@@ -55,6 +55,7 @@
               # nixpkgs' build, cached and the same `activate` the hosts run.
               pkgs.deploy-rs
               pkgs.nixos-anywhere
+              pkgs.age
               inputs'.agenix.packages.default
             ];
           };
