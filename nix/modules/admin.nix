@@ -49,10 +49,7 @@ in
             "sntrup761x25519-sha512@openssh.com"
           ];
         };
-        # Setting this replaces nixpkgs' list, so its RSA and Ed25519 keys are
-        # repeated as they were: agenix decrypts every secret with the Ed25519
-        # one. The third is a hybrid ML-DSA-44 + Ed25519 key, made on the next
-        # start of sshd.
+        # Keep nixpkgs' RSA and Ed25519 keys alongside the hybrid host key.
         hostKeys = [
           {
             type = "rsa";

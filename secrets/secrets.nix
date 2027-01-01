@@ -1,18 +1,21 @@
 let
-  # Piquel's personal public key
-  piquel = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHVqRluVYJXXoNYyFQzkZm2v2bRnAv/PNuoLRr2G2/Dv";
-  users = [ piquel ];
-
-  nixosbtw = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL2JWt8eVq7rh8Iv41c78xhW3MGKn5m7MBNQ/3iLUWM8";
-  piquel-pi = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtrAhMMQ4WDysvu1zbxrnARtl+B0TwR1ov5MC8Wut0F";
-  ovh-1 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID76ACe5RwD38FnSZFeS7AC36rvLD42LN6fLQ9yUnbTX";
-
-  systems = [
-    nixosbtw
-    piquel-pi
-    ovh-1
-  ];
+  prefixes = {
+    classical = "ssh-ed25519 ";
+    post-quantum = "age1pq1";
+  };
+  recipient =
+    kind: name:
+    let
+      file = ./recipients + "/${kind}/${name}";
+      match = builtins.match "(${prefixes.${kind}}[^[:space:]]+)\n?" (builtins.readFile file);
+    in
+    if match == null then throw "Expected one ${kind} recipient for ${name}" else builtins.head match;
 in
 {
-  "tailscale_auth.age".publicKeys = users ++ systems;
+  "tailscale_auth.age".publicKeys = map (recipient "classical") [
+    "piquel"
+    "nixosbtw"
+    "piquel-pi"
+    "ovh-1"
+  ];
 }
