@@ -288,6 +288,36 @@
         "type": "github"
       }
     },
+    "relay": {
+      "inputs": {
+        "crane": [
+          "piqueld",
+          "crane"
+        ],
+        "nixpkgs": [
+          "piqueld",
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "piqueld",
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798890705,
+        "narHash": "sha256-GhDNYqlCMa3NIyMwqn1vvZI39QEHftIpuoMkb8rYLF0=",
+        "owner": "sourceorigin-dev",
+        "repo": "piqueld",
+        "rev": "69604b7c10162d25ee5d9a1754f6f6b4c1c2accd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sourceorigin-dev",
+        "repo": "piqueld",
+        "rev": "69604b7c10162d25ee5d9a1754f6f6b4c1c2accd",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "agenix": "agenix",
@@ -297,7 +327,8 @@
         "import-tree": "import-tree",
         "nixos-raspberrypi": "nixos-raspberrypi",
         "nixpkgs": "nixpkgs_2",
-        "piqueld": "piqueld"
+        "piqueld": "piqueld",
+        "relay": "relay"
       }
     },
     "rust-overlay": {
