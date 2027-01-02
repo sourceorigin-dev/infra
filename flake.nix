@@ -25,6 +25,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     piqueld.url = "github:sourceorigin-dev/piqueld";
+    relay = {
+      url = "github:sourceorigin-dev/piqueld/73ede66b8a0d844a7aba3b42bf43aab3640f58f9";
+      inputs.nixpkgs.follows = "piqueld/nixpkgs";
+      inputs.crane.follows = "piqueld/crane";
+      inputs.rust-overlay.follows = "piqueld/rust-overlay";
+    };
   };
 
   nixConfig = {

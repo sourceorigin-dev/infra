@@ -30,6 +30,9 @@ stops answering after activation, it rolls back to the previous generation.
 `nix flake check` evaluates every host and builds the deploy checks for the
 current platform's hosts.
 
+The [optional iPhone push relay](docs/push-relay.md) on ovh-1 is disabled by
+default. Its isolated VM check requires KVM on x86_64 Linux.
+
 ## SSH
 
 SSH is never public. Every host opens it on the tailnet only (`tailscale0`), and
