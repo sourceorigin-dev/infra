@@ -26,7 +26,7 @@
     };
     piqueld.url = "github:sourceorigin-dev/piqueld";
     relay = {
-      url = "github:sourceorigin-dev/piqueld/73ede66b8a0d844a7aba3b42bf43aab3640f58f9";
+      url = "github:sourceorigin-dev/piqueld/69604b7c10162d25ee5d9a1754f6f6b4c1c2accd";
       inputs.nixpkgs.follows = "piqueld/nixpkgs";
       inputs.crane.follows = "piqueld/crane";
       inputs.rust-overlay.follows = "piqueld/rust-overlay";

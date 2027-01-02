@@ -3,8 +3,8 @@
 The host imports a disabled module. Building it creates no listener or DNS
 record. Get the owner's approval before provisioning credentials, changing
 DNS or the firewall, activating a generation, or enrolling a daemon. The
-relay input pins the [APNs relay](https://github.com/sourceorigin-dev/piqueld/pull/1358)
-separately so testing it leaves the deployed daemon at its current revision.
+[`relay` input](../flake.nix) pins the heartbeat-capable relay separately
+so testing it leaves the deployed daemon at its current revision.
 
 ## Verify in isolation
 
@@ -18,16 +18,29 @@ nix build --no-link -L .#checks.x86_64-linux.piqueld-relay
 The check boots a disposable NixOS machine with the real relay and HAProxy.
 It makes a local certificate, enrolls a synthetic installation
 and sandbox token over verified HTTPS, and expects a 503 with code
-`provider_unavailable`. It kills the process, checks the subscription survived,
-makes the database path unusable until systemd stops retrying, restores it
-and checks deletion and client limits. No host configuration, production
-credentials, DNS service or Apple account is needed. Never give this test a
+`provider_unavailable`. It sends one heartbeat, advances only the VM clock
+past three missed check-ins and checks the relay still answers HTTPS. It
+kills the relay after the first failed alert and verifies that the subscription
+survives and retries stop at three attempts total. It also makes the database
+path unusable until systemd stops retrying, restores it and checks deletion
+and client limits. No host configuration, production credentials, DNS
+service or Apple account is needed. Never give this test a
 real key or copy its state to a host. The VM uses a memory-backed root
 filesystem. It checks process restarts within one boot.
 
 To check a candidate relay without updating the lock, append
-`--override-input relay path:/absolute/path/to/piqueld` to the VM command.
+`--override-input relay git+file:///absolute/path/to/piqueld` to the VM command.
 Use a clean checkout that exports `packages.x86_64-linux.relay`.
+
+To exercise a real daemon stop and restart, run the companion drill in a
+piqueld checkout at the revision in `flake.lock` under `nodes.relay.locked.rev`.
+It uses a local relay, a simulated Docker socket and an in-memory phone
+provider. It checks that an eligible phone gets one missed-heartbeat alert
+and one recovery, and that pausing monitoring suppresses alerts.
+
+```sh
+CARGO_INCREMENTAL=0 cargo test --locked -p piqueld --test fake_docker push_relay::missed_heartbeats
+```
 
 ## Prepare a rollout
 
@@ -106,9 +119,11 @@ and requires new phone subscriptions.
 - The private directory `/var/lib/piqueld-relay` holds SQLite state. Keep
   `relay.db`, its WAL and shared-memory files together. Each file is limited
   to 256 MiB. Check disk use well before that limit, as a full file can
-  prevent writes. Every hour the relay removes installations idle for
-  30 days. Deleting an installation removes its subscriptions. Provider
-  tokens are sensitive. Exclude this directory from general backups.
+  prevent writes. The relay removes an installation at the first successful
+  hourly check after 30 idle days. Disarming clears the heartbeat deadline
+  and eligible phones, retaining the sequence until removal. Deleting an
+  installation removes its subscriptions and heartbeat state. Provider tokens
+  are sensitive. Exclude this directory from general backups.
   HAProxy has no access log. The separate volatile journal targets 32 MiB,
   rotates daily and expires archives after 14 days.
 - For a bad rollout, stop HAProxy first, stop the relay, and switch to the
@@ -123,15 +138,13 @@ and requires new phone subscriptions.
 ## Failure domains and cost
 
 The relay runs independently of `piqueld.service`, Docker and its gateway.
-The pinned relay predates PQD-332. Before enabling monitoring, pin a build
-with heartbeat support and test with a disposable daemon. Enable
-`push.heartbeat` separately. Stop only that daemon, keep polling the relay's
-health and check for a missed heartbeat after three one-minute intervals.
-Before enrollment, use a synthetic subscription and check the relay journal
-for `heartbeat_missed`. Expect three failed attempts a minute apart in
-total, even if the relay restarts after the first. Restart the daemon and
-verify check-ins resume. Once delivery works, check for one recovery
-notification after a delivered alert. Disarm before planned downtime.
+The daemon must also support heartbeats. With `push.heartbeat` enabled,
+the default deadline is three missed one-minute check-ins. The relay checks
+every five seconds. Without an APNs key, look for `heartbeat_missed` in
+the relay journal and expect three failed attempts a minute apart in total.
+After a delivered alert, the first new check-in triggers one recovery.
+Pause monitoring and confirm the daemon reports it disabled before planned
+downtime.
 
 Silence can also mean lost outbound connectivity. It says nothing about
 the phone's tailnet access.

@@ -64,11 +64,25 @@ relay: {
         request("POST", "installations", 201)
         request("POST", "installations", 429)
 
-    with subtest("recover a committed subscription after an abrupt exit"):
+    with subtest("detect a silent client while HTTPS stays available"):
+        signal = dict(sequence=1, misses=3, subscriptions=[subscription["id"]])
+        request("PUT", "installation/heartbeat", 204, auth, signal)
+        missed = f"journalctl --namespace=piqueld-relay -u {unit} -o cat | grep -c heartbeat_missed"
+        machine.succeed("date -s '+181 seconds'")
+        machine.wait_until_succeeds(f"{missed} | grep -qx 1", timeout=30)
+        machine.succeed(healthy)
+
+    with subtest("keep the subscription and retry budget after an abrupt exit"):
         machine.succeed(f"systemctl kill --signal=KILL {unit}")
         machine.wait_until_succeeds(f"test $(systemctl show -P NRestarts {unit}) -gt 0")
         machine.wait_until_succeeds(healthy)
         assert request("GET", "subscriptions", 200, auth) == [subscription]
+        for attempt in (2, 3):
+            machine.succeed("date -s '+61 seconds'")
+            machine.wait_until_succeeds(f"{missed} | grep -qx {attempt}", timeout=30)
+        machine.succeed("date -s '+61 seconds' && sleep 7")
+        machine.succeed(f"{missed} | grep -qx 3")
+        request("PUT", "installation/heartbeat", 204, auth, dict(sequence=2, misses=None))
 
     with subtest("stop retrying a persistent startup failure, then recover"):
         db = "/var/lib/piqueld-relay/relay.db"
